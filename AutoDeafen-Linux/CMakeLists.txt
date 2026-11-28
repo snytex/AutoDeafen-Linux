@@ -22,6 +22,7 @@ file(GLOB MAINSOURCES
     src/storage/LevelStore.cpp
     src/ui/ConfigPopup.cpp
     src/ui/UpdatePopup.cpp
+    src/ui/DonatePopup.cpp
     src/update/UpdateChecker.cpp
 )
 add_library(${PROJECT_NAME} SHARED ${MAINSOURCES})

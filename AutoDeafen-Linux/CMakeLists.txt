@@ -11,7 +11,18 @@ add_compile_definitions(WIN32_LEAN_AND_MEAN)
 project(AutoDeafen VERSION 1.0.0)
 
 file(GLOB MAINSOURCES
-    src/main.cpp
+    src/core/level.cpp
+    src/deafen/DeafenController.cpp
+    src/hooks/LifecycleHooks.cpp
+    src/hooks/MenuLayerHook.cpp
+    src/hooks/PauseLayerHook.cpp
+    src/hooks/PlayerObjectHook.cpp
+    src/hooks/PlayLayerHook.cpp
+    src/net/VencordClient.cpp
+    src/storage/LevelStore.cpp
+    src/ui/ConfigPopup.cpp
+    src/ui/UpdatePopup.cpp
+    src/update/UpdateChecker.cpp
 )
 add_library(${PROJECT_NAME} SHARED ${MAINSOURCES})
 

@@ -3,10 +3,11 @@ name: CI
 # Version source of truth: "version" in AutoDeafen-Linux/mod.json (e.g. "v1.3.0").
 # version.txt (read by the in-game update checker) must match it without the "v".
 #
-# - Push to any branch other than master: build the mod and open a PR if none exists.
-# - Push to master (i.e. a merged PR): build, and if no tag exists for the mod.json
-#   version yet, create a GitHub release with that tag and attach the .geode file.
-#   If the version wasn't bumped, nothing is released.
+# The .geode is only built when the mod.json version has no tag yet (i.e. it was bumped);
+# otherwise only the cheap version check runs.
+# - Push to any branch other than master: open a PR if none exists (+ test build if bumped).
+# - Push to master (i.e. a merged PR): if bumped, build and create a GitHub release with
+#   that tag and attach the .geode file.
 
 on:
   push:
@@ -45,13 +46,15 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           if git rev-parse -q --verify "refs/tags/$VERSION" >/dev/null; then
             echo "tag_exists=true" >> "$GITHUB_OUTPUT"
-            echo "::notice::$VERSION is already released; merging this will not create a new release."
+            echo "::notice::$VERSION is already released; skipping build and release."
           else
             echo "tag_exists=false" >> "$GITHUB_OUTPUT"
             echo "::notice::$VERSION is new; merging to master will release it."
           fi
 
   build:
+    if: needs.version.outputs.tag_exists == 'false'
+    needs: version
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -71,7 +74,7 @@ jobs:
 
   open-pr:
     if: github.ref != 'refs/heads/master'
-    needs: [version, build]
+    needs: version
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

@@ -1,0 +1,111 @@
+name: CI
+
+# Version source of truth: "version" in AutoDeafen-Linux/mod.json (e.g. "v1.3.0").
+# version.txt (read by the in-game update checker) must match it without the "v".
+#
+# - Push to any branch other than master: build the mod and open a PR if none exists.
+# - Push to master (i.e. a merged PR): build, and if no tag exists for the mod.json
+#   version yet, create a GitHub release with that tag and attach the .geode file.
+#   If the version wasn't bumped, nothing is released.
+
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      tag_exists: ${{ steps.v.outputs.tag_exists }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Read and check version
+        id: v
+        run: |
+          VERSION=$(jq -r .version AutoDeafen-Linux/mod.json)
+          TXT=$(tr -d '[:space:]' < version.txt)
+          echo "mod.json: $VERSION, version.txt: $TXT"
+          if [ "${VERSION#v}" != "$TXT" ]; then
+            echo "::error::version.txt ($TXT) does not match mod.json ($VERSION). Bump both."
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/$VERSION" >/dev/null; then
+            echo "tag_exists=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::$VERSION is already released; merging this will not create a new release."
+          else
+            echo "tag_exists=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::$VERSION is new; merging to master will release it."
+          fi
+
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build mod
+        id: build
+        uses: geode-sdk/build-geode-mod@main
+        with:
+          path: AutoDeafen-Linux
+          target: Win64
+          sdk: given
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snytex.autodeafen
+          path: ${{ steps.build.outputs.build-output }}/*.geode
+
+  open-pr:
+    if: github.ref != 'refs/heads/master'
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Open PR if missing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          if [ -n "$(gh pr list --head "$BRANCH" --state open --json number -q '.[].number')" ]; then
+            echo "PR already open for $BRANCH"
+            exit 0
+          fi
+          gh pr create --base master --head "$BRANCH" --fill
+
+  release:
+    if: github.ref == 'refs/heads/master' && needs.version.outputs.tag_exists == 'false'
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: snytex.autodeafen
+          path: dist
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          gh release create "$VERSION" \
+            --target "$GITHUB_SHA" \
+            --title "Release $VERSION" \
+            --generate-notes \
+            dist/*.geode install.sh install-gui.sh

@@ -10,7 +10,7 @@ using namespace geode::prelude;
 using namespace autodeafen;
 
 class $modify(AutoDeafenPlayLayer, PlayLayer) {
-    bool init(GJGameLevel* level, bool useReplay, bool dontCreateObjects) {
+    bool init(GJGameLevel* level, bool dontCreateObjects) {
         if (!PlayLayer::init(level, dontCreateObjects))
             return false;
 
@@ -49,7 +49,7 @@ class $modify(AutoDeafenPlayLayer, PlayLayer) {
         if (!controller::isEnabledForMode(m_isPracticeMode))
             return;
 
-        controller::onProgress(this->getCurrentPercentInt());
+        controller::onProgress(this->getCurrentPercent());
     }
 
     void levelComplete() {

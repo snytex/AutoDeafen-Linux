@@ -10,6 +10,16 @@
 
 namespace autodeafen::ui {
 
+namespace {
+    std::string formatPercent(float value) {
+        auto text = fmt::format("{:.2f}", value);
+        text.erase(text.find_last_not_of('0') + 1);
+        if (text.back() == '.')
+            text.pop_back();
+        return text;
+    }
+}
+
 void ConfigPopup::open() {
     if (auto popup = create())
         popup->show();
@@ -72,7 +82,7 @@ void ConfigPopup::buildToggle() {
     m_mainLayer->addChild(menu);
 }
 
-void ConfigPopup::buildRow(ThresholdRow& row, short* value, char const* title,
+void ConfigPopup::buildRow(ThresholdRow& row, float* value, char const* title,
                            float rowY, float sliderY, SEL_MenuHandler onSlider) {
     float const W = m_size.width;
     row.value = value;
@@ -84,17 +94,17 @@ void ConfigPopup::buildRow(ThresholdRow& row, short* value, char const* title,
     m_mainLayer->addChild(label);
 
     row.input = TextInput::create(50.f, "0-100");
-    row.input->setCommonFilter(CommonFilter::Int);
+    row.input->setCommonFilter(CommonFilter::Float);
     row.input->setNumericMode(true); // numeric keyboard on mobile
-    row.input->setMaxCharCount(3);
-    row.input->setString(std::to_string(*value));
+    row.input->setMaxCharCount(6);
+    row.input->setString(formatPercent(*value));
     row.input->setScale(0.72f);
     row.input->setPosition(ccp(W - 88.f, rowY));
     row.input->setCallback([&row](std::string const& text) {
-        auto parsed = geode::utils::numFromString<int>(text);
+        auto parsed = geode::utils::numFromString<float>(text);
         if (parsed.isErr()) return; // empty or not a number yet
-        int val = std::clamp(parsed.unwrap(), 0, 100);
-        *row.value = static_cast<short>(val);
+        float val = std::clamp(parsed.unwrap(), 0.f, 100.f);
+        *row.value = val;
         if (row.slider)
             row.slider->setValue(val / 100.f);
     });
@@ -138,7 +148,7 @@ void ConfigPopup::onToggleEnabled(CCObject*) {
     level.enabled = !level.enabled;
 
     if (auto playLayer = PlayLayer::get())
-        controller::onEnabledToggled(playLayer->getCurrentPercentInt());
+        controller::onEnabledToggled(playLayer->getCurrentPercent());
 }
 
 void ConfigPopup::onDeafenSlider(CCObject* sender) {
@@ -151,10 +161,10 @@ void ConfigPopup::onUndeafenSlider(CCObject* sender) {
 
 void ConfigPopup::applySlider(ThresholdRow& row, CCObject* sender) {
     auto thumb = static_cast<SliderThumb*>(sender);
-    int val = std::clamp(static_cast<int>(std::round(thumb->getValue() * 100.f)), 0, 100);
-    *row.value = static_cast<short>(val);
+    float val = std::clamp(std::round(thumb->getValue() * 100.f), 0.f, 100.f);
+    *row.value = val;
     if (row.input)
-        row.input->setString(std::to_string(val));
+        row.input->setString(formatPercent(val));
 }
 
 void ConfigPopup::onClose(CCObject* sender) {

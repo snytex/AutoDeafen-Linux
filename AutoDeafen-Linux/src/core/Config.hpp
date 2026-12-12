@@ -9,9 +9,9 @@ namespace autodeafen::config {
         return geode::Mod::get()->getSettingValue<bool>("Enabled by Default");
     }
 
-    inline short defaultPercentage() {
-        auto value = geode::Mod::get()->getSettingValue<int64_t>("Default Percentage");
-        return static_cast<short>(std::clamp<int64_t>(value, 0, 100));
+    inline float defaultPercentage() {
+        auto value = geode::Mod::get()->getSettingValue<double>("Default Percentage");
+        return static_cast<float>(std::clamp(value, 0.0, 100.0));
     }
 
     inline bool enabledInPractice() {

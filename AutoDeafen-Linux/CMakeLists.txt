@@ -11,7 +11,7 @@ add_compile_definitions(WIN32_LEAN_AND_MEAN)
 project(AutoDeafen VERSION 1.0.0)
 
 file(GLOB MAINSOURCES
-    src/core/level.cpp
+    src/core/Level.cpp
     src/deafen/DeafenController.cpp
     src/hooks/LifecycleHooks.cpp
     src/hooks/MenuLayerHook.cpp

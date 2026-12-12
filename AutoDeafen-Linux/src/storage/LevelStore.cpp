@@ -17,6 +17,7 @@ namespace autodeafen::store {
 
         constexpr char        HeaderV1[] = "ad1";
         constexpr char        HeaderV2[] = "ad2";
+        constexpr char        HeaderV3[] = "ad3";
         constexpr std::size_t HeaderSize = 4; // 3 characters + '\0'
 
         std::vector<AutoDeafenLevel>& levels() {
@@ -45,13 +46,27 @@ namespace autodeafen::store {
             return static_cast<bool>(in.read(reinterpret_cast<char*>(&value), sizeof(T)));
         }
 
-        void readEntries(std::istream& in, bool hasUndeafenPercentage) {
+        void readLegacyEntries(std::istream& in, bool hasUndeafenPercentage) {
             while (true) {
-                AutoDeafenLevel level; // undeafen% defaults to 100, which is what v1 files mean
+                AutoDeafenLevel level;
+                short           deafen   = 0;
+                short           undeafen = static_cast<short>(DefaultUndeafenPercentage);
                 if (!readValue(in, level.enabled) || !readValue(in, level.levelType) || !readValue(in, level.id)
-                    || !readValue(in, level.deafenPercentage))
+                    || !readValue(in, deafen))
                     break;
-                if (hasUndeafenPercentage && !readValue(in, level.undeafenPercentage))
+                if (hasUndeafenPercentage && !readValue(in, undeafen))
+                    break;
+                level.deafenPercentage   = deafen;
+                level.undeafenPercentage = undeafen;
+                levels().push_back(level);
+            }
+        }
+
+        void readEntries(std::istream& in) {
+            while (true) {
+                AutoDeafenLevel level;
+                if (!readValue(in, level.enabled) || !readValue(in, level.levelType) || !readValue(in, level.id)
+                    || !readValue(in, level.deafenPercentage) || !readValue(in, level.undeafenPercentage))
                     break;
                 levels().push_back(level);
             }
@@ -93,12 +108,15 @@ namespace autodeafen::store {
         char header[HeaderSize]{};
         file.read(header, HeaderSize);
 
-        if (std::strncmp(header, HeaderV2, HeaderSize) == 0) {
-            log::info("Loading autodeafen file version 2.");
-            readEntries(file, true);
+        if (std::strncmp(header, HeaderV3, HeaderSize) == 0) {
+            log::info("Loading autodeafen file version 3.");
+            readEntries(file);
+        } else if (std::strncmp(header, HeaderV2, HeaderSize) == 0) {
+            log::info("Loading autodeafen file version 2 (will upgrade on next save).");
+            readLegacyEntries(file, true);
         } else if (std::strncmp(header, HeaderV1, HeaderSize) == 0) {
             log::info("Loading autodeafen file version 1 (will upgrade on next save).");
-            readEntries(file, false);
+            readLegacyEntries(file, false);
         } else {
             log::warn("Unknown .autodeafen header, ignoring file.");
         }
@@ -119,7 +137,7 @@ namespace autodeafen::store {
             return;
         }
 
-        file.write(HeaderV2, HeaderSize);
+        file.write(HeaderV3, HeaderSize);
 
         for (auto const& entry : levels()) {
             if (!entry.isValid()) {

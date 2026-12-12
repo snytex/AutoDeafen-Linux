@@ -4,7 +4,7 @@
     "win": "2.2091"
   },
   "name": "AutoDeafen-Linux",
-  "version": "v1.2.0",
+  "version": "v1.3.0",
   "developer": "Snytex",
   "id": "snytex.autodeafen",
   "description": "Forked to make it work on Linux. Original credits go to Lynxdeer",
@@ -24,7 +24,7 @@
       "control": {
         "input": true
       },
-      "type": "int",
+      "type": "float",
       "default": 50,
       "min": 0,
       "max": 100,

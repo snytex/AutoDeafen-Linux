@@ -30,7 +30,7 @@ namespace autodeafen::controller {
         state().attempt.reset();
     }
 
-    void onProgress(int percent) {
+    void onProgress(float percent) {
         auto&       s       = state();
         auto const& level   = s.current;
         auto&       attempt = s.attempt;
@@ -39,12 +39,12 @@ namespace autodeafen::controller {
             return;
 
         if (!attempt.deafened && !attempt.undeafenedByThreshold && percent >= level.deafenPercentage
-            && percent != 100) {
+            && percent < 100.f) {
             attempt.deafened = true;
             deafen();
         }
 
-        if (attempt.deafened && !attempt.undeafenedByThreshold && s.isDeafened && level.undeafenPercentage < 100
+        if (attempt.deafened && !attempt.undeafenedByThreshold && s.isDeafened && level.undeafenPercentage < 100.f
             && percent >= level.undeafenPercentage) {
             attempt.undeafenedByThreshold = true;
             undeafen();
@@ -73,7 +73,7 @@ namespace autodeafen::controller {
         }
     }
 
-    void onEnabledToggled(int currentPercent) {
+    void onEnabledToggled(float currentPercent) {
         auto& s = state();
         if (!s.current.enabled && s.isDeafened) {
             undeafen();

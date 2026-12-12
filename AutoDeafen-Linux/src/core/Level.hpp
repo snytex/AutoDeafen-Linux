@@ -11,17 +11,17 @@ namespace LevelKind {
     constexpr short Gauntlet = 3;
 }
 
-constexpr short DefaultUndeafenPercentage = 100;
+constexpr float DefaultUndeafenPercentage = 100.f;
 
 struct AutoDeafenLevel {
     bool enabled = false;
     short levelType = LevelKind::Normal;
     int id = 0;
-    short deafenPercentage = 50;
-    short undeafenPercentage = DefaultUndeafenPercentage;
+    float deafenPercentage = 50.f;
+    float undeafenPercentage = DefaultUndeafenPercentage;
 
     AutoDeafenLevel() = default;
-    AutoDeafenLevel(bool enabled_, short levelType_, int id_, short deafen, short undeafen)
+    AutoDeafenLevel(bool enabled_, short levelType_, int id_, float deafen, float undeafen)
         : enabled(enabled_), levelType(levelType_), id(id_),
           deafenPercentage(deafen), undeafenPercentage(undeafen) {}
 

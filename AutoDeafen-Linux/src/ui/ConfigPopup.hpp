@@ -16,7 +16,7 @@ namespace autodeafen::ui {
         struct ThresholdRow {
             TextInput* input  = nullptr;
             Slider*    slider = nullptr;
-            short*     value  = nullptr;
+            float*     value  = nullptr;
         };
 
         static ConfigPopup* create();
@@ -26,7 +26,7 @@ namespace autodeafen::ui {
         void buildToggle();
         void buildRow(
             ThresholdRow&   row,
-            short*          value,
+            float*          value,
             char const*     title,
             float           rowY,
             float           sliderY,
